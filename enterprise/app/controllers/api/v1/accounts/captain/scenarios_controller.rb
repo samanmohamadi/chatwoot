@@ -4,7 +4,7 @@ class Api::V1::Accounts::Captain::ScenariosController < Api::V1::Accounts::BaseC
   before_action :set_scenario, only: [:show, :update, :destroy]
 
   def index
-    @scenarios = assistant_scenarios.enabled
+    @scenarios = assistant_scenarios
   end
 
   def show; end
@@ -20,6 +20,16 @@ class Api::V1::Accounts::Captain::ScenariosController < Api::V1::Accounts::BaseC
   def destroy
     @scenario.destroy
     head :no_content
+  end
+
+  def tool_suggestions
+    result = Captain::ScenarioToolSuggestionService.new(assistant: @assistant, instruction: params.require(:instruction)).perform
+
+    if result[:error]
+      render json: { error: result[:error] }, status: :unprocessable_content
+    else
+      render json: result
+    end
   end
 
   private
