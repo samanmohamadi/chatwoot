@@ -9,6 +9,7 @@ import {
 } from 'shared/helpers/timeHelper';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 import { downloadFile } from '@chatwoot/utils';
+import { getInstagramEmbedUrl } from 'dashboard/helper/instagramReel';
 import {
   ATTACHMENT_TYPES,
   MEDIA_TYPES,
@@ -100,6 +101,7 @@ const hasPreview = attachment =>
 const hasVideoPreview = attachment =>
   isVideoType(attachment.file_type) &&
   attachment.data_url &&
+  !getInstagramEmbedUrl(attachment.data_url) &&
   !failedPreviews.value.has(attachment.id);
 
 const fallbackIcon = type => {
@@ -134,6 +136,11 @@ const isOverflowTile = index =>
 const onTileActivate = (attachment, index) => {
   if (isOverflowTile(index)) {
     showAll.value = true;
+    return;
+  }
+  // A reel page link is not a video file, so the gallery cannot play it.
+  if (getInstagramEmbedUrl(attachment.data_url)) {
+    window.open(attachment.data_url, '_blank', 'noopener,noreferrer');
     return;
   }
   emit('select', attachment);

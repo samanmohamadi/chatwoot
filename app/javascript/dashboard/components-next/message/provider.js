@@ -1,3 +1,4 @@
+import { getInstagramEmbedUrl } from 'dashboard/helper/instagramReel';
 import { inject, provide, computed } from 'vue';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useSnakeCase } from 'dashboard/composables/useTransformKeys';
@@ -132,13 +133,15 @@ export function useMessageContext() {
 
   const currentChatAttachments = useMapGetter('getSelectedChatAttachments');
   const filteredCurrentChatAttachments = computed(() => {
-    const attachments = currentChatAttachments.value.filter(attachment =>
-      [
-        ATTACHMENT_TYPES.IMAGE,
-        ATTACHMENT_TYPES.VIDEO,
-        ATTACHMENT_TYPES.IG_REEL,
-        ATTACHMENT_TYPES.AUDIO,
-      ].includes(attachment.file_type)
+    const attachments = currentChatAttachments.value.filter(
+      attachment =>
+        [
+          ATTACHMENT_TYPES.IMAGE,
+          ATTACHMENT_TYPES.VIDEO,
+          ATTACHMENT_TYPES.IG_REEL,
+          ATTACHMENT_TYPES.AUDIO,
+        ].includes(attachment.file_type) &&
+        !getInstagramEmbedUrl(attachment.data_url)
     );
 
     return useSnakeCase(attachments);

@@ -15,6 +15,9 @@ class Messages::Messenger::MessageBuilder
     attachment_obj.save!
     if facebook_reel?(attachment)
       update_facebook_reel_content(attachment)
+    elsif instagram_reel_page?(attachment, params[:external_url])
+      # A link to the reel's web page, not a video file. The dashboard embeds it from external_url.
+      Rails.logger.info("Instagram reel page link kept without download: message_id #{@message.id}")
     elsif params[:remote_file_url]
       attach_file(attachment_obj, params[:remote_file_url])
     end
@@ -118,6 +121,8 @@ class Messages::Messenger::MessageBuilder
 
   private
 
+  INSTAGRAM_PAGE_URL = %r{\Ahttps://(www\.)?instagram\.com/}
+
   # Facebook may send attachment types that don't directly match our file_type enum.
   # Map known aliases to their canonical enum values.
   FACEBOOK_FILE_TYPE_MAP = { reel: :ig_reel, sticker: :image }.freeze
@@ -138,6 +143,10 @@ class Messages::Messenger::MessageBuilder
   # direct video URLs. Downloading these yields HTML, not video content.
   def facebook_reel?(attachment)
     attachment['type'].to_sym == :reel
+  end
+
+  def instagram_reel_page?(attachment, url)
+    attachment['type'].to_sym == :ig_reel && url.to_s.match?(INSTAGRAM_PAGE_URL)
   end
 
   def update_facebook_reel_content(attachment)

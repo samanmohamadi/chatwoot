@@ -297,6 +297,8 @@
       "DOWNLOAD": "Download",
       "UPLOADING": "Uploading...",
       "INSTAGRAM_STORY_UNAVAILABLE": "This story is no longer available.",
+      "INSTAGRAM_REEL_UNAVAILABLE": "This reel is no longer available.",
+      "OPEN_IN_INSTAGRAM": "Open in Instagram",
       "INSTAGRAM_STORY_REPLY": "Replied to your story:"
     },
     "LOCATION_BUBBLE": {

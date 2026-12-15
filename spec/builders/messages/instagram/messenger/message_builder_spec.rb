@@ -77,6 +77,63 @@ describe Messages::Instagram::Messenger::MessageBuilder do
       expect(instagram_messenger_inbox.messages.count).to be 1
     end
 
+    context 'when the echo uses the webhook id format of a reply sent by chatwoot' do
+      # Real pair returned by Meta for one message: Send API response, then the webhook echo.
+      let(:send_api_id) do
+        'aWdfZAG1faXRlbToxOklHTWVzc2FnZAUlEOjE3ODQxNDU4MTg3NDIxODQxOjM0MDI4MjM2Njg0MTcxMDMwMTI0NDI3NjI1OTMwOTI5OTU5NjkzNToz' \
+          'MzE1NDczOTMxNjA0NzY3ODEwMTk1NjA4OTEwNDgyNjM2OAZDZD'
+      end
+      let(:webhook_id) do
+        'bmV3X2lnX2RtX2l0ZAW06MTpJR01lc3NhZA2VJRDoxNzg0MTQ1ODE4NzQyMTg0MTozNDAyODIzNjY4NDE3MTAzMDEyNDQyNzYyNTkzMDkyOTk1OTY5' \
+          'MzU6MzMxNTQ3MzkzMTYwNDc2NzgxMDE5NTYwODkxMDQ4MjYzNjgZD'
+      end
+      let(:messaging) do
+        dm_params[:entry][0]['messaging'][0].tap { |event| event['message']['mid'] = webhook_id }
+      end
+      let(:conversation) do
+        sender_id = messaging['sender']['id']
+        contact = create_instagram_contact_for_sender(sender_id, instagram_messenger_inbox)
+        # An echo carries the contact as the recipient.
+        messaging['recipient'] = { 'id' => sender_id }
+        create(:conversation, account_id: account.id, inbox_id: instagram_messenger_inbox.id, contact_id: contact.id,
+                              additional_attributes: { type: 'instagram_direct_message' })
+      end
+
+      it 'keeps the single reply and moves it to the webhook id' do
+        reply = create(:message, account_id: account.id, inbox_id: instagram_messenger_inbox.id, conversation_id: conversation.id,
+                                 message_type: 'outgoing', source_id: send_api_id)
+
+        2.times { described_class.new(messaging, instagram_messenger_inbox, outgoing_echo: true).perform }
+
+        expect(instagram_messenger_inbox.messages.count).to eq(1)
+        expect(reply.reload.source_id).to eq(webhook_id)
+      end
+
+      it 'still records a reply sent from the Instagram app' do
+        create(:message, account_id: account.id, inbox_id: instagram_messenger_inbox.id, conversation_id: conversation.id,
+                         message_type: 'outgoing', source_id: 'another-message')
+
+        described_class.new(messaging, instagram_messenger_inbox, outgoing_echo: true).perform
+
+        expect(instagram_messenger_inbox.messages.count).to eq(2)
+        expect(instagram_messenger_inbox.messages.last.content_attributes['external_echo']).to be(true)
+      end
+    end
+
+    it 'keeps a reel page link without downloading the web page' do
+      messaging = shared_reel_params[:entry][0]['messaging'][0]
+      messaging['message']['attachments'][0]['payload']['url'] = 'https://www.instagram.com/reel/Dg7pngVo4TB/'
+      page_request = stub_request(:get, 'https://www.instagram.com/reel/Dg7pngVo4TB/')
+      create_instagram_contact_for_sender(messaging['sender']['id'], instagram_messenger_inbox)
+
+      described_class.new(messaging, instagram_messenger_inbox).perform
+
+      attachment = instagram_messenger_inbox.messages.first.attachments.first
+      expect(page_request).not_to have_been_requested
+      expect(attachment.file).not_to be_attached
+      expect(attachment.push_event_data).to include(file_type: 'ig_reel', data_url: 'https://www.instagram.com/reel/Dg7pngVo4TB/')
+    end
+
     it 'creates message for shared reel' do
       messaging = shared_reel_params[:entry][0]['messaging'][0]
       sender_id = messaging['sender']['id']
