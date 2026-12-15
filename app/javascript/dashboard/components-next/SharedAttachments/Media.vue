@@ -9,7 +9,7 @@ import {
 } from 'shared/helpers/timeHelper';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 import { downloadFile } from '@chatwoot/utils';
-import { getInstagramEmbedUrl } from 'dashboard/helper/instagramReel';
+import { isInstagramPageUrl } from 'dashboard/helper/instagramReel';
 import {
   ATTACHMENT_TYPES,
   MEDIA_TYPES,
@@ -101,7 +101,7 @@ const hasPreview = attachment =>
 const hasVideoPreview = attachment =>
   isVideoType(attachment.file_type) &&
   attachment.data_url &&
-  !getInstagramEmbedUrl(attachment.data_url) &&
+  !isInstagramPageUrl(attachment.data_url) &&
   !failedPreviews.value.has(attachment.id);
 
 const fallbackIcon = type => {
@@ -139,7 +139,7 @@ const onTileActivate = (attachment, index) => {
     return;
   }
   // A reel page link is not a video file, so the gallery cannot play it.
-  if (getInstagramEmbedUrl(attachment.data_url)) {
+  if (isInstagramPageUrl(attachment.data_url)) {
     window.open(attachment.data_url, '_blank', 'noopener,noreferrer');
     return;
   }
@@ -272,6 +272,7 @@ const onDownloadFile = async attachment => {
           </span>
 
           <button
+            v-if="!isInstagramPageUrl(attachment.data_url)"
             type="button"
             class="absolute flex items-center justify-center !p-px transition-all rounded-full opacity-0 bottom-1.5 ltr:right-1.5 rtl:left-1.5 size-6 bg-white/95 shadow-md group-hover:opacity-100 hover:bg-white disabled:opacity-50"
             :disabled="downloadingId === attachment.id"

@@ -121,7 +121,7 @@ class Messages::Messenger::MessageBuilder
 
   private
 
-  INSTAGRAM_PAGE_URL = %r{\Ahttps://(www\.)?instagram\.com/}
+  INSTAGRAM_PAGE_URL = %r{\Ahttps://((www|m)\.)?instagram\.com/}i
 
   # Facebook may send attachment types that don't directly match our file_type enum.
   # Map known aliases to their canonical enum values.

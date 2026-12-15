@@ -6,6 +6,7 @@ import {
   MEDIA_TYPES,
   NON_FILE_TYPES,
 } from 'dashboard/components-next/message/constants';
+import { isInstagramPageUrl } from 'dashboard/helper/instagramReel';
 
 import GalleryView from 'dashboard/components/widgets/conversation/components/GalleryView.vue';
 import Media from 'dashboard/components-next/SharedAttachments/Media.vue';
@@ -21,7 +22,12 @@ const { t } = useI18n();
 
 const mediaAttachments = computed(() =>
   allAttachments.value
-    .filter(a => MEDIA_TYPES.includes(a.file_type) && a.data_url)
+    .filter(
+      a =>
+        MEDIA_TYPES.includes(a.file_type) &&
+        a.data_url &&
+        !isInstagramPageUrl(a.data_url)
+    )
     .sort((a, b) => (b.created_at || 0) - (a.created_at || 0))
 );
 

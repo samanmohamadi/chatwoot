@@ -995,6 +995,16 @@ RSpec.describe ConversationReplyMailer do
       end
     end
 
+    it 'links a shared Instagram reel in the conversation transcript' do
+      url = 'https://www.instagram.com/reel/Dg7pngVo4TB/'
+      conversation = create(:conversation)
+      message = create(:message, conversation: conversation, account: conversation.account, inbox: conversation.inbox, message_type: :incoming)
+      message.attachments.create!(account_id: message.account_id, file_type: :ig_reel, external_url: url)
+
+      transcript = described_class.conversation_transcript(conversation, 'customer@example.com').deliver_now.decoded
+      expect(transcript).to include(%(<a href="#{url}" target="_blank">#{url}</a>))
+    end
+
     context 'with a conversation transcript for an email inbox' do
       let(:conversation) { create(:conversation, assignee: agent, inbox: email_channel.inbox, account: account) }
       let(:transcript) { described_class.conversation_transcript(conversation, 'customer@example.com').deliver_now.decoded }

@@ -36,6 +36,15 @@ describe('InstagramReel', () => {
     expect(wrapper.find('a').attributes('href')).toBe(url);
   });
 
+  it('only links to a page that cannot be embedded', () => {
+    const url = 'https://www.instagram.com/share/BAtoken';
+    const wrapper = mountReel(url);
+
+    expect(wrapper.find('iframe').exists()).toBe(false);
+    expect(wrapper.find('[data-test="video"]').exists()).toBe(false);
+    expect(wrapper.find('a').attributes('href')).toBe(url);
+  });
+
   it('plays a direct video file', () => {
     const wrapper = mountReel('https://lookaside.fbsbx.com/video?id=1');
 

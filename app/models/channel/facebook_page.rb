@@ -38,6 +38,13 @@ class Channel::FacebookPage < ApplicationRecord
     'Facebook'
   end
 
+  # The Send API and webhooks name the same Instagram message with different ids.
+  def find_message_by_source_id(source_id)
+    return if source_id.blank?
+
+    inbox.messages.find_by(source_id: Instagram::MessageId.aliases(source_id))
+  end
+
   def create_contact_inbox(instagram_id, name)
     @contact_inbox = ::ContactInboxWithContactBuilder.new({
                                                             source_id: instagram_id,

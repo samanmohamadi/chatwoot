@@ -1,6 +1,10 @@
 class Instagram::Messenger::MessageText < Instagram::BaseMessageText
   private
 
+  def find_message_by_source_id(source_id)
+    @inbox.channel.find_message_by_source_id(source_id)
+  end
+
   def ensure_contact(ig_scope_id)
     result = fetch_instagram_user(ig_scope_id)
     find_or_create_contact(result) if result.present?

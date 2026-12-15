@@ -1,4 +1,4 @@
-import { getInstagramEmbedUrl } from 'dashboard/helper/instagramReel';
+import { isInstagramPageUrl } from 'dashboard/helper/instagramReel';
 import { inject, provide, computed } from 'vue';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useSnakeCase } from 'dashboard/composables/useTransformKeys';
@@ -141,7 +141,7 @@ export function useMessageContext() {
           ATTACHMENT_TYPES.IG_REEL,
           ATTACHMENT_TYPES.AUDIO,
         ].includes(attachment.file_type) &&
-        !getInstagramEmbedUrl(attachment.data_url)
+        !isInstagramPageUrl(attachment.data_url)
     );
 
     return useSnakeCase(attachments);

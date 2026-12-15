@@ -87,6 +87,10 @@ describe Messages::Instagram::Messenger::MessageBuilder do
         'bmV3X2lnX2RtX2l0ZAW06MTpJR01lc3NhZA2VJRDoxNzg0MTQ1ODE4NzQyMTg0MTozNDAyODIzNjY4NDE3MTAzMDEyNDQyNzYyNTkzMDkyOTk1OTY5' \
           'MzU6MzMxNTQ3MzkzMTYwNDc2NzgxMDE5NTYwODkxMDQ4MjYzNjgZD'
       end
+      let(:another_send_api_id) do
+        'aWdfZAG1faXRlbToxOklHTWVzc2FnZAUlEOjE3ODQxNDU4MTg3NDIxODQxOjM0MDI4MjM2Njg0MTcxMDMwMTI0NDI3NjI1OTMwOTI5OTU5NjkzNToz' \
+          'MzE1NDc2MzY1NDE2MzYwMzAxOTgxOTg0MjUzMTIyOTY5NgZDZD'
+      end
       let(:messaging) do
         dm_params[:entry][0]['messaging'][0].tap { |event| event['message']['mid'] = webhook_id }
       end
@@ -99,19 +103,38 @@ describe Messages::Instagram::Messenger::MessageBuilder do
                               additional_attributes: { type: 'instagram_direct_message' })
       end
 
-      it 'keeps the single reply and moves it to the webhook id' do
+      it 'keeps the single reply and marks it delivered' do
         reply = create(:message, account_id: account.id, inbox_id: instagram_messenger_inbox.id, conversation_id: conversation.id,
-                                 message_type: 'outgoing', source_id: send_api_id)
+                                 message_type: 'outgoing', source_id: send_api_id, status: :sent)
 
         2.times { described_class.new(messaging, instagram_messenger_inbox, outgoing_echo: true).perform }
 
         expect(instagram_messenger_inbox.messages.count).to eq(1)
-        expect(reply.reload.source_id).to eq(webhook_id)
+        expect(reply.reload).to have_attributes(source_id: send_api_id, status: 'delivered')
+      end
+
+      it 'does not move a read reply back to delivered' do
+        reply = create(:message, account_id: account.id, inbox_id: instagram_messenger_inbox.id, conversation_id: conversation.id,
+                                 message_type: 'outgoing', source_id: send_api_id, status: :read)
+
+        described_class.new(messaging, instagram_messenger_inbox, outgoing_echo: true).perform
+
+        expect(reply.reload.status).to eq('read')
+      end
+
+      it 'links a customer reply to the message it answers' do
+        reply = create(:message, account_id: account.id, inbox_id: instagram_messenger_inbox.id, conversation_id: conversation.id,
+                                 message_type: 'outgoing', source_id: send_api_id)
+        messaging['message'] = { 'mid' => 'customer-message', 'text' => 'yes', 'reply_to' => { 'mid' => webhook_id } }
+
+        described_class.new(messaging, instagram_messenger_inbox).perform
+
+        expect(instagram_messenger_inbox.messages.incoming.last.content_attributes['in_reply_to']).to eq(reply.id)
       end
 
       it 'still records a reply sent from the Instagram app' do
         create(:message, account_id: account.id, inbox_id: instagram_messenger_inbox.id, conversation_id: conversation.id,
-                         message_type: 'outgoing', source_id: 'another-message')
+                         message_type: 'outgoing', source_id: another_send_api_id)
 
         described_class.new(messaging, instagram_messenger_inbox, outgoing_echo: true).perform
 
@@ -156,6 +179,7 @@ describe Messages::Instagram::Messenger::MessageBuilder do
       expect(message.attachments.first.external_url).to eq(
         shared_reel_params[:entry][0]['messaging'][0]['message']['attachments'][0]['payload']['url']
       )
+      expect(message.attachments.first.file).to be_attached
     end
 
     it 'creates message with for reply with story id' do

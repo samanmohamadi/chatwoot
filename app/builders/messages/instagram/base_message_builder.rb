@@ -96,7 +96,7 @@ class Messages::Instagram::BaseMessageBuilder < Messages::Messenger::MessageBuil
     # when a user is connected to the Instagram account through both Messenger and Instagram login.
     # There is chance for echo events to be sent for the same message.
     # Therefore, we need to check if the message already exists before creating it.
-    return if message_already_exists? || claim_sent_message_for_echo
+    return if message_already_exists?
 
     return if message_content.blank? && all_unsupported_files?
 
@@ -173,19 +173,11 @@ class Messages::Instagram::BaseMessageBuilder < Messages::Messenger::MessageBuil
   end
 
   def message_already_exists?
-    find_message_by_source_id(@messaging[:message][:mid]).present?
-  end
+    existing_message = find_message_by_source_id(@messaging[:message][:mid])
+    return false if existing_message.blank?
 
-  # Our own reply echoed back under Meta's webhook id format. Keep the reply and move it to
-  # the webhook id, because read receipts, replies and unsends all refer to it by that id.
-  def claim_sent_message_for_echo
-    return false unless @outgoing_echo
-
-    send_api_id = Instagram::MessageIdAlias.send_api_id(message_identifier)
-    sent_message = @inbox.messages.outgoing.find_by(source_id: send_api_id) if send_api_id
-    return false if sent_message.blank?
-
-    sent_message.update!(source_id: message_identifier)
+    # An echo is Meta's confirmation that the reply we sent was delivered.
+    Messages::StatusUpdateService.new(existing_message, 'delivered').perform if @outgoing_echo && existing_message.outgoing?
     true
   end
 

@@ -1,19 +1,28 @@
 // Meta sends a shared reel either as a direct video file or as a link to its
-// Instagram page. Only the page link can be embedded, and only by its shortcode.
-const REEL_PATH = /^\/(?:[\w.]+\/)?(reels?|p|tv)\/([\w-]+)(?:\/|$)/;
-const INSTAGRAM_HOSTS = ['instagram.com', 'www.instagram.com'];
+// Instagram page. A page link cannot be played as a video, and can only be
+// embedded when it carries the reel's shortcode ("/share/..." links do not).
+const REEL_PATH = /^\/(?:(?!share\/)[\w.]+\/)?(reels?|p|tv)\/([\w-]+)(?:\/|$)/;
+const INSTAGRAM_HOSTS = [
+  'instagram.com',
+  'www.instagram.com',
+  'm.instagram.com',
+];
 
-export const getInstagramEmbedUrl = url => {
-  let parsed;
+const parseInstagramPage = url => {
   try {
-    parsed = new URL(url);
+    const parsed = new URL(url);
+    const isPage =
+      parsed.protocol === 'https:' && INSTAGRAM_HOSTS.includes(parsed.host);
+    return isPage ? parsed : null;
   } catch {
     return null;
   }
-  if (parsed.protocol !== 'https:') return null;
-  if (!INSTAGRAM_HOSTS.includes(parsed.hostname)) return null;
+};
 
-  const match = parsed.pathname.match(REEL_PATH);
+export const isInstagramPageUrl = url => !!parseInstagramPage(url);
+
+export const getInstagramEmbedUrl = url => {
+  const match = parseInstagramPage(url)?.pathname.match(REEL_PATH);
   if (!match) return null;
 
   const type = match[1] === 'reels' ? 'reel' : match[1];

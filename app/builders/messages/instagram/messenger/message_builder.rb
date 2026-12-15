@@ -5,6 +5,17 @@ class Messages::Instagram::Messenger::MessageBuilder < Messages::Instagram::Base
 
   private
 
+  def find_message_by_source_id(source_id)
+    @message = @inbox.channel.find_message_by_source_id(source_id)
+  end
+
+  def message_reply_attributes
+    source_id = super
+    return if source_id.blank?
+
+    @inbox.channel.find_message_by_source_id(source_id)&.source_id || source_id
+  end
+
   def get_story_object_from_source_id(source_id)
     k = Koala::Facebook::API.new(@inbox.channel.page_access_token) if @inbox.facebook?
     k.get_object(source_id, fields: %w[story from]) || {}

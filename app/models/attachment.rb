@@ -56,7 +56,10 @@ class Attachment < ApplicationRecord
 
   # NOTE: the URl returned does a 301 redirect to the actual file
   def file_url
-    file.attached? ? url_for(file) : ''
+    return url_for(file) if file.attached?
+
+    # Reels are shared as a link to their Instagram page, with no stored file.
+    ig_reel? ? external_url.to_s : ''
   end
 
   # NOTE: for External services use this methods since redirect doesn't work effectively in a lot of cases

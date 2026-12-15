@@ -49,6 +49,19 @@ describe Instagram::ReadStatusService do
     end
   end
 
+  context 'with an Instagram account connected through a Facebook page' do
+    let(:ids) { JSON.parse(Rails.root.join('spec/fixtures/instagram/unified_login_message_ids.json').read) }
+
+    it 'finds the sent reply when the webhook uses the other ID format' do
+      message = create(:message, account: account, inbox: instagram_inbox, conversation: conversation,
+                                 message_type: :outgoing, source_id: ids.fetch('first_send'))
+      allow(Conversations::UpdateMessageStatusJob).to receive(:perform_later)
+      described_class.new(params: { read: { mid: ids.fetch('first_echo') } }, channel: instagram_channel).perform
+
+      expect(Conversations::UpdateMessageStatusJob).to have_received(:perform_later).with(conversation.id, message.reload.created_at)
+    end
+  end
+
   context 'with Unified Login' do
     let(:instagram_channel) { create(:channel_instagram, account: account, auth_type: 'unified_login', expires_at: nil) }
     let(:instagram_inbox) { instagram_channel.inbox }
