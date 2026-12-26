@@ -110,7 +110,7 @@ RSpec.describe Telegram::AttachFileJob do
     it 'does not store it' do
       expect { run_job }.not_to change(ActiveStorage::Blob, :count)
       expect(attachment.fallback_title).to include('over the 0 MB limit')
-      expect(message.conversation.messages.template.sole.content).to include('Please reduce its size')
+      expect(message.conversation.messages.template.sole.content).to include('لطفاً حجم آن را')
     end
   end
 

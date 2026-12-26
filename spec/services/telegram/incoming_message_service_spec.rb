@@ -371,7 +371,7 @@ describe Telegram::IncomingMessageService do
         expect(attachment).to have_attributes(file_type: 'fallback', meta: {})
         expect(attachment.fallback_title).to include('Video (50 MB)', '20 MB limit')
         expect(telegram_channel.inbox.channel).not_to have_received(:get_telegram_file_path)
-        expect(telegram_channel.inbox.messages.template.sole.content).to include('larger than 20 MB')
+        expect(telegram_channel.inbox.messages.template.sole.content).to include('بیشتر از 20 MB')
       end
 
       context 'when the bot is on our own server' do
@@ -428,8 +428,8 @@ describe Telegram::IncomingMessageService do
           expect(telegram_channel.inbox.messages.template).to be_empty
         end
 
-        it 'asks the customer once for a smaller file, in the language of the account' do
-          telegram_channel.account.update!(locale: 'fa')
+        it 'asks the customer once for a smaller file, in Persian whatever the language of the account' do
+          telegram_channel.account.update!(locale: 'en')
           params[:message][:video][:file_size] = 101.megabytes
           2.times { receive_message }
 

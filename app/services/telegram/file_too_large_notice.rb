@@ -2,6 +2,8 @@
 class Telegram::FileTooLargeNotice
   # An album arrives as one message per file. One notice is enough for all of them.
   REPEAT_AFTER = 2.minutes
+  # Our customers read Persian, also in accounts whose dashboard is set to English.
+  LOCALE = 'fa'.freeze
 
   pattr_initialize [:message!, :limit!]
 
@@ -19,7 +21,7 @@ class Telegram::FileTooLargeNotice
   private
 
   def content
-    @content ||= I18n.t('conversations.messages.telegram_file.ask_for_smaller', locale: message.account.locale, limit: limit)
+    @content ||= I18n.t('conversations.messages.telegram_file.ask_for_smaller', locale: LOCALE, limit: limit)
   end
 
   def send_notice(conversation)
