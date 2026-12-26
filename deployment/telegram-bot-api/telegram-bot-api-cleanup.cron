@@ -1,0 +1,6 @@
+# Install as /etc/cron.d/telegram-bot-api-cleanup. Check the path first:
+#   docker volume inspect -f '{{.Mountpoint}}' chatwoot_telegram_bot_api_data
+# Chatwoot keeps its own copy of every file. Only files inside a bot's media folders (depth 3 and more)
+# are removed: the bot's session and database files sit one level higher and must stay. A download job
+# opens its file at once, so two hours is plenty.
+17 * * * * root find /var/lib/docker/volumes/chatwoot_telegram_bot_api_data/_data -mindepth 3 -type f -mmin +120 -delete

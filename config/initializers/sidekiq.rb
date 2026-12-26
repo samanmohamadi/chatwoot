@@ -19,6 +19,12 @@ end
 Sidekiq.configure_server do |config|
   config.redis = Redis::Config.app
 
+  # Large Telegram downloads block for minutes. Their own threads keep them away from message delivery.
+  config.capsule('telegram_files') do |capsule|
+    capsule.concurrency = 2
+    capsule.queues = %w[telegram_files]
+  end
+
   config.server_middleware do |chain|
     chain.add CaptainResponseDequeuedLogger
 

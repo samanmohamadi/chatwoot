@@ -414,6 +414,18 @@ en:
     captain:
       handoff: 'Transferring to another agent for further assistance.'
     messages:
+      telegram_file:
+        pending: 'Receiving %{file} from Telegram...'
+        too_large: '%{file} could not be received: it is over the %{limit} limit.'
+        ask_for_smaller: 'Your file is larger than %{limit}, so we could not receive it. Please reduce its size to less than %{limit} and send it again.'
+        failed: '%{file} could not be received from Telegram. Click to try again, or ask the customer to send it again.'
+        expired: '%{file} was deleted after %{days} days. Click to download it again from Telegram.'
+        requested: 'The download has started. Go back to the conversation: the file appears there in a few minutes.'
+        types:
+          image: 'Image'
+          video: 'Video'
+          audio: 'Audio'
+          file: 'File'
       instagram_story_content: '%{story_sender} mentioned you in the story: '
       instagram_deleted_story_content: This story is no longer available.
       instagram_shared_story_content: 'Shared story'

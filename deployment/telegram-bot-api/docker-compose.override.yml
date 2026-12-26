@@ -1,0 +1,30 @@
+# Telegram Bot API server in local mode: no 20 MB limit on files customers send.
+# Copy next to docker-compose.yaml; docker compose merges it automatically.
+# TELEGRAM_API_ID and TELEGRAM_API_HASH go in telegram-bot-api.env (mode 600), from https://my.telegram.org
+# Made for a compose file whose services are on a network called chatwoot_network, as on our server.
+# The port is not published: the server accepts any bot token, so it must stay on this network.
+services:
+  telegram-bot-api:
+    image: aiogram/telegram-bot-api:10.5
+    restart: always
+    env_file: telegram-bot-api.env
+    environment:
+      TELEGRAM_LOCAL: '1'
+    volumes:
+      - telegram_bot_api_data:/var/lib/telegram-bot-api
+    networks:
+      - chatwoot_network
+    mem_limit: 512m
+    logging:
+      options:
+        max-size: 10m
+        max-file: '3'
+
+  sidekiq:
+    # Sidekiq needs 25 s to put running jobs back in Redis. Docker's default of 10 s kills it first and loses them.
+    stop_grace_period: 60s
+    volumes:
+      - telegram_bot_api_data:/var/lib/telegram-bot-api:ro
+
+volumes:
+  telegram_bot_api_data:

@@ -22,6 +22,8 @@ class Channel::Telegram < ApplicationRecord
 
   self.table_name = 'channel_telegram'
   EDITABLE_ATTRS = [:bot_token].freeze
+  CLOUD_API_BASE_URL = 'https://api.telegram.org'.freeze
+  LOCAL_BOTS_CONFIG = 'TELEGRAM_LOCAL_BOT_CHANNEL_IDS'.freeze
 
   before_validation :ensure_valid_bot_token, on: :create
   validates :bot_token, presence: true, uniqueness: true
@@ -32,7 +34,30 @@ class Channel::Telegram < ApplicationRecord
   end
 
   def telegram_api_url
-    "https://api.telegram.org/bot#{bot_token}"
+    base_url = local_bot_api? ? ENV.fetch('TELEGRAM_API_BASE_URL').chomp('/') : CLOUD_API_BASE_URL
+    "#{base_url}/bot#{bot_token}"
+  end
+
+  # Bots in LOCAL_BOTS_CONFIG talk to our own Bot API server (TELEGRAM_API_BASE_URL), which has no
+  # 20 MB download limit. Read from the database every time: a cached or per-process value would keep
+  # calling the old server after Telegram::MoveBotService moved the bot. Change it only through that service.
+  def local_bot_api?
+    ENV['TELEGRAM_API_BASE_URL'].present? && self.class.local_bot_channel_ids.include?(id)
+  end
+
+  def self.local_bot_channel_ids
+    # Without `uncached`, a running job keeps the answer it got first.
+    InstallationConfig.uncached { Array(InstallationConfig.find_by(name: LOCAL_BOTS_CONFIG)&.value) }
+  end
+
+  def use_local_bot_api!(enabled)
+    config = InstallationConfig.find_or_initialize_by(name: LOCAL_BOTS_CONFIG)
+    ids = Array(config.value)
+    config.update!(value: enabled ? ids | [id] : ids - [id])
+  end
+
+  def webhook_url
+    "#{ENV.fetch('FRONTEND_URL', nil)}/webhooks/telegram/#{bot_token}"
   end
 
   def send_message_on_telegram(message)
@@ -55,21 +80,27 @@ class Channel::Telegram < ApplicationRecord
   end
 
   def get_telegram_profile_image(user_id)
-    # get profile image from telegram
-    response = HTTParty.get("#{telegram_api_url}/getUserProfilePhotos", query: { user_id: user_id })
+    file_id = get_telegram_profile_image_file_id(user_id)
+    get_telegram_file_path(file_id) if file_id
+  end
+
+  def get_telegram_profile_image_file_id(user_id)
+    limits = local_bot_api? ? { timeout: 10, max_retries: 0 } : {}
+    response = HTTParty.get("#{telegram_api_url}/getUserProfilePhotos", query: { user_id: user_id }, **limits)
     return nil unless response.success?
 
     photos = response.parsed_response.dig('result', 'photos')
     return if photos.blank?
 
-    get_telegram_file_path(photos.first.last['file_id'])
+    photos.first.last['file_id']
   end
 
+  # Cloud server only: our own server returns a path on disk, see Telegram::FileFetchService.
   def get_telegram_file_path(file_id)
     response = HTTParty.get("#{telegram_api_url}/getFile", query: { file_id: file_id })
     return nil unless response.success?
 
-    "https://api.telegram.org/file/bot#{bot_token}/#{response.parsed_response['result']['file_path']}"
+    "#{CLOUD_API_BASE_URL}/file/bot#{bot_token}/#{response.parsed_response['result']['file_path']}"
   end
 
   def process_error(message, response)
@@ -109,7 +140,7 @@ class Channel::Telegram < ApplicationRecord
     HTTParty.post("#{telegram_api_url}/deleteWebhook")
     response = HTTParty.post("#{telegram_api_url}/setWebhook",
                              body: {
-                               url: "#{ENV.fetch('FRONTEND_URL', nil)}/webhooks/telegram/#{bot_token}"
+                               url: webhook_url
                              })
     errors.add(:bot_token, 'error setting up the webook') unless response.success?
   end

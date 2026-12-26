@@ -19,6 +19,18 @@ trigger_scheduled_items_job:
   class: 'TriggerScheduledItemsJob'
   queue: scheduled_jobs
 
+# executed daily at 0130 UTC; deletes old Telegram videos when TELEGRAM_VIDEO_RETENTION_DAYS is set
+telegram_expire_videos_job:
+  cron: '30 1 * * *'
+  class: 'Telegram::ExpireVideosJob'
+  queue: housekeeping
+
+# executed every 10 minutes; re-enqueues Telegram file downloads whose job was lost
+telegram_recover_pending_files_job:
+  cron: '*/10 * * * *'
+  class: 'Telegram::RecoverPendingFilesJob'
+  queue: scheduled_jobs
+
 # executed At every 5th minute by default, AUTO_RESOLVE_CRON overrides it
 trigger_conversations_resolution_job:
   cron: <%= ENV.fetch('AUTO_RESOLVE_CRON', '*/5 * * * *').to_json %>

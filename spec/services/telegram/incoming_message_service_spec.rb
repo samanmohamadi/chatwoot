@@ -331,7 +331,7 @@ describe Telegram::IncomingMessageService do
     end
 
     context 'when the API call to get the download path returns an error' do
-      it 'does not process the attachment' do
+      it 'saves a visible placeholder and retries in the background' do
         allow(telegram_channel.inbox.channel).to receive(:get_telegram_file_path).and_return(nil)
         params = {
           'update_id' => 2_342_342_343_242,
@@ -345,8 +345,113 @@ describe Telegram::IncomingMessageService do
           }.merge(message_params)
         }.with_indifferent_access
 
+        expect { described_class.new(inbox: telegram_channel.inbox, params: params).perform }.to have_enqueued_job(Telegram::AttachFileJob)
+        attachment = telegram_channel.inbox.messages.first.attachments.first
+        expect(attachment).to have_attributes(file_type: 'fallback', fallback_title: 'Receiving File (1 MB) from Telegram...')
+      end
+    end
+
+    context 'when the file is over the 20 MB limit of the cloud server' do
+      let(:params) do
+        {
+          'update_id' => 2_342_342_343_242,
+          'message' => { 'video' => { 'file_id' => 'big', 'mime_type' => 'video/mp4', 'file_size' => 50.megabytes } }.merge(message_params)
+        }.with_indifferent_access
+      end
+      let(:attachment) { telegram_channel.inbox.messages.first.attachments.first }
+
+      def receive_message
         described_class.new(inbox: telegram_channel.inbox, params: params).perform
-        expect(telegram_channel.inbox.messages.first.attachments.count).to eq(0)
+      end
+
+      it 'says so on the message without calling getFile' do
+        allow(telegram_channel.inbox.channel).to receive(:get_telegram_file_path)
+        expect { receive_message }.not_to have_enqueued_job(Telegram::AttachFileJob)
+
+        expect(attachment).to have_attributes(file_type: 'fallback', meta: {})
+        expect(attachment.fallback_title).to include('Video (50 MB)', '20 MB limit')
+        expect(telegram_channel.inbox.channel).not_to have_received(:get_telegram_file_path)
+        expect(telegram_channel.inbox.messages.template.sole.content).to include('larger than 20 MB')
+      end
+
+      context 'when the bot is on our own server' do
+        around do |example|
+          telegram_channel.update_columns(bot_token: '111:secret') # rubocop:disable Rails/SkipsModelValidations
+          telegram_channel.use_local_bot_api!(true)
+          with_modified_env(TELEGRAM_API_BASE_URL: 'http://bot-api:8081') { example.run }
+        end
+
+        it 'attaches a small file with the message, from the shared folder' do
+          Dir.mktmpdir do |dir|
+            path = File.join(dir, '111:secret', 'videos', 'file_0.mov')
+            FileUtils.mkdir_p(File.dirname(path))
+            FileUtils.cp('spec/assets/sample.mov', path)
+            stub_request(:get, 'http://bot-api:8081/bot111:secret/getFile?file_id=big')
+              .to_return(headers: { content_type: 'application/json' }, body: { result: { file_path: path } }.to_json)
+            params[:message][:video][:file_size] = File.size(path)
+
+            with_modified_env(TELEGRAM_FILES_DIR: dir) { receive_message }
+          end
+          expect(attachment.file_type).to eq('video')
+          expect(attachment.meta['telegram_source']).to include('file_id' => 'big', 'type' => 'video')
+          expect(attachment.file.filename.to_s).to eq('file_0.mov')
+          expect(attachment.file.download).to eq(File.binread('spec/assets/sample.mov'))
+        end
+
+        it 'defers the download and does not touch the server while saving the message' do
+          expect { receive_message }.to have_enqueued_job(Telegram::AttachFileJob).on_queue('telegram_files')
+                                    .and have_enqueued_job(Telegram::AttachLocalAvatarJob)
+          expect(attachment.fallback_title).to eq('Receiving Video (50 MB) from Telegram...')
+          expect(attachment.meta['telegram_file']).to include('file_id' => 'big', 'type' => 'video')
+        end
+
+        it 'writes the text in the language of the account' do
+          telegram_channel.account.update!(locale: 'fa')
+          receive_message
+          expect(attachment.fallback_title).to eq('در حال دریافت ویدیو (50 MB) از تلگرام...')
+        end
+
+        it 'defers a file of unknown size' do
+          params[:message][:video].delete(:file_size)
+          expect { receive_message }.to have_enqueued_job(Telegram::AttachFileJob)
+        end
+
+        it 'refuses a file over our own limit, and ignores a blank setting' do
+          params[:message][:video][:file_size] = 101.megabytes
+          with_modified_env(TELEGRAM_MAX_FILE_SIZE_MB: '') { receive_message }
+          expect(attachment.fallback_title).to include('100 MB limit')
+        end
+
+        it 'accepts a file of exactly the limit' do
+          params[:message][:video][:file_size] = 100.megabytes
+          expect { receive_message }.to have_enqueued_job(Telegram::AttachFileJob)
+          expect(telegram_channel.inbox.messages.template).to be_empty
+        end
+
+        it 'asks the customer once for a smaller file, in the language of the account' do
+          telegram_channel.account.update!(locale: 'fa')
+          params[:message][:video][:file_size] = 101.megabytes
+          2.times { receive_message }
+
+          notice = telegram_channel.inbox.messages.template.sole
+          expect(notice.content).to eq('حجم فایل شما بیشتر از 100 MB است و دریافت نشد. لطفاً حجم آن را به کمتر از 100 MB کاهش دهید و دوباره بفرستید.')
+          expect(SendReplyJob).to have_been_enqueued.with(notice.id)
+        end
+
+        it 'keeps the message when the notice fails' do
+          params[:message][:video][:file_size] = 101.megabytes
+          allow(I18n).to receive(:t).and_call_original
+          allow(I18n).to receive(:t).with('conversations.messages.telegram_file.ask_for_smaller', any_args).and_raise(StandardError)
+          expect { receive_message }.not_to raise_error
+          expect(telegram_channel.inbox.messages.count).to eq(1)
+        end
+
+        it 'keeps one message, left for the recovery job, when the download cannot be enqueued' do
+          allow(Telegram::AttachFileJob).to receive(:perform_later).and_raise(Redis::CannotConnectError)
+          expect { receive_message }.not_to raise_error
+          expect(telegram_channel.inbox.messages.count).to eq(1)
+          expect(Telegram::IncomingFile.pending).to contain_exactly(attachment)
+        end
       end
     end
 

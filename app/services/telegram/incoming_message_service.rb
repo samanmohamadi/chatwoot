@@ -33,6 +33,9 @@ class Telegram::IncomingMessageService
 
     process_message_attachments if message_params?
     @message.save!
+    follow_up_on_file
+  ensure
+    @incoming_file&.close
   end
 
   private
@@ -61,6 +64,11 @@ class Telegram::IncomingMessageService
 
   def update_contact_avatar
     return if @contact.avatar.attached?
+
+    if inbox.channel.local_bot_api?
+      ::Telegram::AttachLocalAvatarJob.perform_later(@contact, inbox.channel, telegram_params_from_id)
+      return
+    end
 
     avatar_url = inbox.channel.get_telegram_profile_image(telegram_params_from_id)
     ::Avatar::AvatarFromUrlJob.perform_later(@contact, avatar_url) if avatar_url
@@ -144,25 +152,22 @@ class Telegram::IncomingMessageService
   def attach_files
     return unless file
 
-    file_download_path = inbox.channel.get_telegram_file_path(file[:file_id])
-    if file_download_path.blank?
-      Rails.logger.info "Telegram file download path is blank for #{file[:file_id]} : inbox_id: #{inbox.id}"
-      return
-    end
+    @file_attachment = @message.attachments.new(account_id: @message.account_id, file_type: :fallback)
+    @incoming_file = ::Telegram::IncomingFile.new(channel: inbox.channel, attachment: @file_attachment)
+    @incoming_file.receive(file, file_content_type)
+  end
 
-    attachment_file = Down.download(file_download_path)
+  # The placeholder is saved with the message, so the message shows up at once and
+  # webhook consumers already see that it carries a file.
+  def follow_up_on_file
+    @incoming_file&.notify_if_too_large
+    return unless @incoming_file&.pending?
 
-    @message.attachments.new(
-      account_id: @message.account_id,
-      file_type: file_content_type,
-      file: {
-        io: attachment_file,
-        # Telegram's download URL uses an internal storage path, so Down derives a generic name from it.
-        # Prefer the original filename from the payload (present for document/audio/video) when available.
-        filename: file[:file_name].presence || attachment_file.original_filename,
-        content_type: attachment_file.content_type
-      }
-    )
+    ::Telegram::AttachFileJob.perform_later(@file_attachment)
+  rescue StandardError => e
+    # The message is saved: raising would make the event job run again and save it twice.
+    # Telegram::RecoverPendingFilesJob enqueues it later.
+    Rails.logger.error "Telegram file download was not enqueued: #{e.class} : attachment_id: #{@file_attachment.id}"
   end
 
   def attach_location

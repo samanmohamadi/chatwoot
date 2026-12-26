@@ -3,6 +3,43 @@ require 'rails_helper'
 RSpec.describe Channel::Telegram do
   let(:telegram_channel) { create(:channel_telegram) }
 
+  describe '#telegram_api_url' do
+    let(:channel) { create(:channel_telegram, bot_token: '111:secret') }
+    let(:other_channel) { create(:channel_telegram, bot_token: '222:secret') }
+
+    it 'uses the cloud server by default' do
+      expect(channel.telegram_api_url).to eq('https://api.telegram.org/bot111:secret')
+    end
+
+    it 'follows a moved bot at once, in every loaded copy' do
+      with_modified_env TELEGRAM_API_BASE_URL: 'http://bot-api:8081/' do
+        described_class.find(channel.id).use_local_bot_api!(true)
+        expect(channel.telegram_api_url).to eq('http://bot-api:8081/bot111:secret')
+        expect(other_channel.telegram_api_url).to eq('https://api.telegram.org/bot222:secret')
+
+        described_class.find(channel.id).use_local_bot_api!(false)
+        expect(channel.telegram_api_url).to eq('https://api.telegram.org/bot111:secret')
+      end
+    end
+
+    it 'does not use a cached answer inside a running job' do
+      channel.use_local_bot_api!(true)
+      with_modified_env TELEGRAM_API_BASE_URL: 'http://bot-api:8081' do
+        queries = []
+        counter = ->(*, payload) { queries << payload[:cached] if payload[:sql].include?('installation_configs') }
+        ActiveRecord::Base.cache do
+          ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { 2.times { channel.local_bot_api? } }
+        end
+        expect(queries).to eq([nil, nil])
+      end
+    end
+
+    it 'stays on the cloud server when no other server is set' do
+      channel.use_local_bot_api!(true)
+      with_modified_env(TELEGRAM_API_BASE_URL: nil) { expect(channel.local_bot_api?).to be(false) }
+    end
+  end
+
   describe '#convert_markdown_to_telegram_html' do
     subject { telegram_channel.send(:convert_markdown_to_telegram_html, text) }
 
