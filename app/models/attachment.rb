@@ -97,9 +97,17 @@ class Attachment < ApplicationRecord
       audio_metadata
     when :embed
       embed_data
+    when :ig_reel
+      reel_metadata
     else
       file.attached? ? file_metadata : { data_url: external_url, thumb_url: '' }
     end
+  end
+
+  def reel_metadata
+    data = file.attached? ? file_metadata : { data_url: external_url, thumb_url: '' }
+    caption = meta&.[]('caption')
+    caption.present? ? data.merge(caption: caption) : data
   end
 
   def embed_data

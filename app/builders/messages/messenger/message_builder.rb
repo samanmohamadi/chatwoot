@@ -70,10 +70,28 @@ class Messages::Messenger::MessageBuilder
             attachment['payload']['url']
           end
 
-    {
+    params = {
       external_url: url,
       remote_file_url: url
     }
+    caption = reel_caption(attachment)
+    params[:meta] = { 'caption' => caption } if caption.present?
+    params
+  end
+
+  # Meta sends a shared reel's caption as payload.title. Without it the reel is a
+  # bare link and nobody (agent or bot) knows what it is about.
+  REEL_CAPTION_LIMIT = 2000
+
+  def reel_caption(attachment)
+    return unless normalize_file_type(attachment['type']) == :ig_reel
+
+    # Never let a caption drop the message: the payload may not be a hash, and
+    # PostgreSQL rejects a NUL in jsonb.
+    payload = attachment['payload']
+    return unless payload.is_a?(Hash)
+
+    payload['title'].to_s.delete("\u0000").strip.presence&.slice(0, REEL_CAPTION_LIMIT)
   end
 
   def update_attachment_file_type(attachment)

@@ -157,6 +157,55 @@ describe Messages::Instagram::Messenger::MessageBuilder do
       expect(attachment.push_event_data).to include(file_type: 'ig_reel', data_url: 'https://www.instagram.com/reel/Dg7pngVo4TB/')
     end
 
+    it 'keeps a shared reel caption and sends it with the attachment' do
+      messaging = shared_reel_params[:entry][0]['messaging'][0]
+      messaging['message']['attachments'][0]['payload']['url'] = 'https://www.instagram.com/reel/Dg7pngVo4TB/'
+      messaging['message']['attachments'][0]['payload']['title'] = "  How to get monetized fast #youtube  \n"
+      create_instagram_contact_for_sender(messaging['sender']['id'], instagram_messenger_inbox)
+
+      described_class.new(messaging, instagram_messenger_inbox).perform
+
+      attachment = instagram_messenger_inbox.messages.first.attachments.first
+      expect(attachment.meta).to eq('caption' => 'How to get monetized fast #youtube')
+      expect(attachment.push_event_data).to include(file_type: 'ig_reel', caption: 'How to get monetized fast #youtube')
+    end
+
+    it 'drops NUL characters and caps a long caption' do
+      messaging = shared_reel_params[:entry][0]['messaging'][0]
+      messaging['message']['attachments'][0]['payload']['url'] = 'https://www.instagram.com/reel/Dg7pngVo4TB/'
+      messaging['message']['attachments'][0]['payload']['title'] = "First\u0000second #{'x' * 3000}"
+      create_instagram_contact_for_sender(messaging['sender']['id'], instagram_messenger_inbox)
+
+      described_class.new(messaging, instagram_messenger_inbox).perform
+
+      caption = instagram_messenger_inbox.messages.first.attachments.first.meta['caption']
+      expect(caption).to start_with('Firstsecond ')
+      expect(caption.length).to eq(2000)
+    end
+
+    it 'still saves a reel whose payload is not a hash' do
+      messaging = shared_reel_params[:entry][0]['messaging'][0]
+      messaging['message']['attachments'][0]['payload'] = ''
+      create_instagram_contact_for_sender(messaging['sender']['id'], instagram_messenger_inbox)
+
+      described_class.new(messaging, instagram_messenger_inbox).perform
+
+      attachment = instagram_messenger_inbox.messages.first.attachments.first
+      expect(attachment.file_type).to eq('ig_reel')
+      expect(attachment.meta).to be_blank
+    end
+
+    it 'sends no caption for a reel without a title' do
+      messaging = shared_reel_params[:entry][0]['messaging'][0]
+      messaging['message']['attachments'][0]['payload']['url'] = 'https://www.instagram.com/reel/Dg7pngVo4TB/'
+      messaging['message']['attachments'][0]['payload'].delete('title')
+      create_instagram_contact_for_sender(messaging['sender']['id'], instagram_messenger_inbox)
+
+      described_class.new(messaging, instagram_messenger_inbox).perform
+
+      expect(instagram_messenger_inbox.messages.first.attachments.first.push_event_data).not_to have_key(:caption)
+    end
+
     it 'creates message for shared reel' do
       messaging = shared_reel_params[:entry][0]['messaging'][0]
       sender_id = messaging['sender']['id']
