@@ -66,6 +66,12 @@ const channelList = computed(() => {
       icon: 'i-woot-telegram',
     },
     {
+      key: 'bale',
+      title: t('INBOX_MGMT.ADD.AUTH.CHANNEL.BALE.TITLE'),
+      description: t('INBOX_MGMT.ADD.AUTH.CHANNEL.BALE.DESCRIPTION'),
+      icon: 'i-woot-bale',
+    },
+    {
       key: 'line',
       title: t('INBOX_MGMT.ADD.AUTH.CHANNEL.LINE.TITLE'),
       description: t('INBOX_MGMT.ADD.AUTH.CHANNEL.LINE.DESCRIPTION'),

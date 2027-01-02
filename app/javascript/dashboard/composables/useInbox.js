@@ -21,6 +21,7 @@ export const INBOX_FEATURE_MAP = {
     INBOX_TYPES.TWITTER,
     INBOX_TYPES.WHATSAPP,
     INBOX_TYPES.TELEGRAM,
+    INBOX_TYPES.BALE,
     INBOX_TYPES.TIKTOK,
     INBOX_TYPES.API,
   ],
@@ -29,6 +30,7 @@ export const INBOX_FEATURE_MAP = {
     INBOX_TYPES.TWITTER,
     INBOX_TYPES.WHATSAPP,
     INBOX_TYPES.TELEGRAM,
+    INBOX_TYPES.BALE,
     INBOX_TYPES.TIKTOK,
     INBOX_TYPES.API,
   ],
@@ -81,6 +83,10 @@ export const useInbox = (inboxId = null) => {
 
   const isATelegramChannel = computed(() => {
     return channelType.value === INBOX_TYPES.TELEGRAM;
+  });
+
+  const isABaleChannel = computed(() => {
+    return channelType.value === INBOX_TYPES.BALE;
   });
 
   const whatsAppAPIProvider = computed(() => {
@@ -149,6 +155,7 @@ export const useInbox = (inboxId = null) => {
     isAPIInbox,
     isASmsInbox,
     isATelegramChannel,
+    isABaleChannel,
     isATwilioChannel,
     isATwilioSMSChannel,
     isAWebWidgetInbox,

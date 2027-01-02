@@ -5,10 +5,10 @@ class Channels::Telegram::SendTypingActionJob < ApplicationJob
 
   def perform(conversation)
     channel = conversation.inbox.channel
-    return unless channel.is_a?(Channel::Telegram)
+    return unless channel.is_a?(Channel::Telegram) || channel.is_a?(Channel::Bale)
 
     channel.send_typing_action(conversation)
   rescue StandardError => e
-    Rails.logger.warn "Telegram typing action failed for conversation #{conversation.display_id}: #{e.class}"
+    Rails.logger.warn "#{channel&.name} typing action failed for conversation #{conversation.display_id}: #{e.class}"
   end
 end

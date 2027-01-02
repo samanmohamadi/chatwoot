@@ -354,7 +354,8 @@ export default {
         this.isAnInstagramChannel ||
         this.isALineChannel ||
         this.isATiktokChannel ||
-        this.isATelegramChannel
+        this.isATelegramChannel ||
+        this.isABaleChannel
       );
     },
     inboxNameLabel() {

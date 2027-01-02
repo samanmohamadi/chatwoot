@@ -8,7 +8,9 @@ class Telegram::ExpireVideosJob < ApplicationJob
     days = ENV['TELEGRAM_VIDEO_RETENTION_DAYS'].to_i
     return unless days.positive?
 
-    ::Telegram::IncomingFile.videos_received_before(days.days.ago).find_each do |attachment|
+    # Bale does not say how long a file can be fetched again, so its videos are kept.
+    telegram_messages = Message.joins(:inbox).where(inboxes: { channel_type: 'Channel::Telegram' })
+    ::Telegram::IncomingFile.videos_received_before(days.days.ago).where(message_id: telegram_messages.select(:id)).find_each do |attachment|
       ::Telegram::IncomingFile.new(channel: attachment.message.inbox.channel, attachment: attachment).expire(days)
     rescue StandardError => e
       Rails.logger.error "Telegram video was not deleted: #{e.class} : attachment_id: #{attachment.id}"

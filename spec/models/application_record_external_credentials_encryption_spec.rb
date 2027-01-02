@@ -67,6 +67,11 @@ RSpec.describe ApplicationRecord do
                   value: 'line-token-secret'
 
   it_behaves_like 'encrypted external credential',
+                  factory: :channel_bale,
+                  attribute: :bot_token,
+                  value: 'bale-secret'
+
+  it_behaves_like 'encrypted external credential',
                   factory: :channel_telegram,
                   attribute: :bot_token,
                   value: 'telegram-secret'

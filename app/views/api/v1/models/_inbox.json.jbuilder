@@ -141,8 +141,8 @@ end
 
 json.provider resource.channel.try(:provider)
 
-## Telegram Attributes
-json.bot_name resource.channel.try(:bot_name) if resource.telegram?
+## Telegram and Bale Attributes
+json.bot_name resource.channel.try(:bot_name) if resource.telegram? || resource.channel_type == 'Channel::Bale'
 
 ### WhatsApp Channel
 if resource.whatsapp?

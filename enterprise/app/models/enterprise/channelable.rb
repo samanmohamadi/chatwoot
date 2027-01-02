@@ -18,6 +18,7 @@ module Enterprise::Channelable
     api_key_sid
     api_key_secret
     bot_token
+    webhook_token
     business_management_token
     twitter_access_token
     twitter_access_token_secret

@@ -99,6 +99,11 @@ telegram:
   description: 'Manage your Telegram customer interactions from Chatwoot.'
   enabled: true
   icon: 'i-logos-telegram'
+bale:
+  name: 'Bale'
+  description: 'Manage your Bale customer interactions from Chatwoot.'
+  enabled: true
+  icon: 'i-woot-bale'
 line:
   name: 'Line'
   description: 'Manage your Line customer interactions from Chatwoot.'

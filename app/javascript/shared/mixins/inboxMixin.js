@@ -14,6 +14,7 @@ export const INBOX_FEATURE_MAP = {
     INBOX_TYPES.TWITTER,
     INBOX_TYPES.WHATSAPP,
     INBOX_TYPES.TELEGRAM,
+    INBOX_TYPES.BALE,
     INBOX_TYPES.TIKTOK,
     INBOX_TYPES.API,
   ],
@@ -22,6 +23,7 @@ export const INBOX_FEATURE_MAP = {
     INBOX_TYPES.TWITTER,
     INBOX_TYPES.WHATSAPP,
     INBOX_TYPES.TELEGRAM,
+    INBOX_TYPES.BALE,
     INBOX_TYPES.TIKTOK,
     INBOX_TYPES.API,
   ],
@@ -67,6 +69,9 @@ export default {
     },
     isATelegramChannel() {
       return this.channelType === INBOX_TYPES.TELEGRAM;
+    },
+    isABaleChannel() {
+      return this.channelType === INBOX_TYPES.BALE;
     },
     isATwilioSMSChannel() {
       const { medium: medium = '' } = this.inbox;

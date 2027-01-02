@@ -151,7 +151,13 @@ class Telegram::IncomingFile
   end
 
   def text(state, **)
-    I18n.t("conversations.messages.telegram_file.#{state}", locale: channel.account.locale, file: description, limit: human_size(limit), **)
+    I18n.t("conversations.messages.telegram_file.#{state}", locale: channel.account.locale, file: description, limit: human_size(limit),
+                                                            messenger: messenger, **)
+  end
+
+  # Bale files come through here too, see Channel::Bale.
+  def messenger
+    I18n.t("conversations.messages.telegram_file.messengers.#{channel.name.downcase}", locale: channel.account.locale)
   end
 
   def log_failure(error)

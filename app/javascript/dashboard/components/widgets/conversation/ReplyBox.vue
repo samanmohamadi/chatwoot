@@ -365,6 +365,9 @@ export default {
       if (this.isATelegramChannel) {
         return MESSAGE_MAX_LENGTH.TELEGRAM;
       }
+      if (this.isABaleChannel) {
+        return MESSAGE_MAX_LENGTH.BALE;
+      }
       if (this.isATiktokChannel) {
         return MESSAGE_MAX_LENGTH.TIKTOK;
       }
@@ -401,6 +404,7 @@ export default {
         this.isAnEmailChannel ||
         this.isASmsInbox ||
         this.isATelegramChannel ||
+        this.isABaleChannel ||
         this.isALineChannel ||
         this.isAnInstagramChannel ||
         (this.isATiktokChannel && tiktokAttachmentSupported)
@@ -454,7 +458,8 @@ export default {
         this.isAWebWidgetInbox ||
         this.isAPIInbox ||
         this.isAWhatsAppChannel ||
-        this.isATelegramChannel
+        this.isATelegramChannel ||
+        this.isABaleChannel
       );
     },
     isSignatureEnabledForInbox() {
@@ -479,7 +484,11 @@ export default {
       if (this.isAWhatsAppCloudChannel) {
         return AUDIO_FORMATS.OGG;
       }
-      if (this.isAWhatsAppChannel || this.isATelegramChannel) {
+      if (
+        this.isAWhatsAppChannel ||
+        this.isATelegramChannel ||
+        this.isABaleChannel
+      ) {
         return AUDIO_FORMATS.MP3;
       }
       if (this.isAPIInbox) {

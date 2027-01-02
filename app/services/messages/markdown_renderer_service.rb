@@ -3,6 +3,7 @@ class Messages::MarkdownRendererService
     'Channel::Email' => :render_html,
     'Channel::WebWidget' => :render_html,
     'Channel::Telegram' => :render_telegram_html,
+    'Channel::Bale' => :render_bale,
     'Channel::Whatsapp' => :render_whatsapp,
     'Channel::FacebookPage' => :render_instagram,
     'Channel::Instagram' => :render_instagram,
@@ -64,6 +65,20 @@ class Messages::MarkdownRendererService
     doc = CommonMarker.render_doc(content_with_preserved_newlines, [:DEFAULT, :STRIKETHROUGH_DOUBLE_TILDE])
     result = renderer.render(doc).gsub(/\n+\z/, '')
     restore_multiple_newlines(result)
+  end
+
+  # Each block between blank lines on its own. With the placeholders the other channels use, a heading
+  # takes in the paragraph after it, and a list after a blank line is not seen as one.
+  def render_bale
+    blocks = @content.gsub(/^[ \t]+$/m, '').split(/(\n{2,})/)
+    blocks.map { |block| block.match?(/\A\n*\z/) ? block : render_bale_block(block) }.join.gsub(/\n+\z/, '')
+  end
+
+  def render_bale_block(block)
+    doc = CommonMarker.render_doc(block, [:DEFAULT, :STRIKETHROUGH_DOUBLE_TILDE], [:strikethrough])
+    Messages::MarkdownRenderers::BaleRenderer.space_markers(
+      Messages::MarkdownRenderers::BaleRenderer.new.render(doc).gsub(/\n+\z/, '')
+    )
   end
 
   def render_instagram

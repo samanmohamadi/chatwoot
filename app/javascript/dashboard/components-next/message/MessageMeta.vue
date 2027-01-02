@@ -18,6 +18,7 @@ const {
   isAPIInbox,
   isASmsInbox,
   isATelegramChannel,
+  isABaleChannel,
   isATwilioChannel,
   isAWebWidgetInbox,
   isAWhatsAppChannel,
@@ -66,6 +67,7 @@ const isSent = computed(() => {
     isAFacebookInbox.value ||
     isASmsInbox.value ||
     isATelegramChannel.value ||
+    isABaleChannel.value ||
     isAnInstagramChannel.value ||
     isATiktokChannel.value
   ) {

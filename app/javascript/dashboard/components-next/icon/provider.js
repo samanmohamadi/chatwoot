@@ -13,6 +13,7 @@ const channelTypeIconMap = {
   'Channel::Line': 'i-woot-line',
   'Channel::Sms': 'i-woot-sms',
   'Channel::Telegram': 'i-woot-telegram',
+  'Channel::Bale': 'i-woot-bale',
   'Channel::TwilioSms': 'i-woot-sms',
   'Channel::TwitterProfile': 'i-woot-x',
   'Channel::WebWidget': 'i-woot-website',

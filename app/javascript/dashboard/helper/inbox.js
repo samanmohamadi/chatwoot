@@ -9,6 +9,7 @@ export const INBOX_TYPES = {
   API: 'Channel::Api',
   EMAIL: 'Channel::Email',
   TELEGRAM: 'Channel::Telegram',
+  BALE: 'Channel::Bale',
   LINE: 'Channel::Line',
   SMS: 'Channel::Sms',
   INSTAGRAM: 'Channel::Instagram',
@@ -89,6 +90,7 @@ const INBOX_ICON_MAP_FILL = {
   [INBOX_TYPES.API]: 'i-ri-cloudy-fill',
   [INBOX_TYPES.EMAIL]: 'i-ri-mail-fill',
   [INBOX_TYPES.TELEGRAM]: 'i-ri-telegram-fill',
+  [INBOX_TYPES.BALE]: 'i-woot-bale',
   [INBOX_TYPES.LINE]: 'i-ri-line-fill',
   [INBOX_TYPES.INSTAGRAM]: 'i-ri-instagram-fill',
   [INBOX_TYPES.TIKTOK]: 'i-ri-tiktok-fill',
@@ -104,12 +106,18 @@ const INBOX_ICON_MAP_LINE = {
   [INBOX_TYPES.API]: 'i-woot-api',
   [INBOX_TYPES.EMAIL]: 'i-woot-mail',
   [INBOX_TYPES.TELEGRAM]: 'i-woot-telegram',
+  [INBOX_TYPES.BALE]: 'i-woot-bale',
   [INBOX_TYPES.LINE]: 'i-woot-line',
   [INBOX_TYPES.INSTAGRAM]: 'i-woot-instagram',
   [INBOX_TYPES.TIKTOK]: 'i-woot-tiktok',
 };
 
 const DEFAULT_ICON_LINE = 'i-ri-chat-1-line';
+
+const botNameIdentifier = inbox => {
+  if (!inbox.bot_name) return '';
+  return inbox.bot_name.startsWith('@') ? inbox.bot_name : `@${inbox.bot_name}`;
+};
 
 // Facebook, Instagram, TikTok, and X initialize the editable inbox name from
 // the provider account name; their opaque routing IDs should not be displayed.
@@ -124,12 +132,8 @@ const INBOX_IDENTIFIER_RESOLVERS = {
     inbox.phone_number?.replace(/^whatsapp:/, '') ||
     inbox.messaging_service_sid ||
     '',
-  [INBOX_TYPES.TELEGRAM]: inbox => {
-    if (!inbox.bot_name) return '';
-    return inbox.bot_name.startsWith('@')
-      ? inbox.bot_name
-      : `@${inbox.bot_name}`;
-  },
+  [INBOX_TYPES.TELEGRAM]: botNameIdentifier,
+  [INBOX_TYPES.BALE]: botNameIdentifier,
 };
 
 export const getInboxIdentifier = inbox =>
@@ -171,6 +175,9 @@ export const getReadableInboxByType = (type, phoneNumber) => {
 
     case INBOX_TYPES.TELEGRAM:
       return 'telegram';
+
+    case INBOX_TYPES.BALE:
+      return 'bale';
 
     case INBOX_TYPES.LINE:
       return 'line';

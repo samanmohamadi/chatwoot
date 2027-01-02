@@ -104,6 +104,20 @@ export const FORMATTING = {
     nodes: [],
     menu: ['copilot', 'strong', 'em', 'link', 'code', 'undo', 'redo'],
   },
+  'Channel::Bale': {
+    marks: ['strong', 'em', 'link'],
+    nodes: ['bulletList', 'orderedList'],
+    menu: [
+      'copilot',
+      'strong',
+      'em',
+      'link',
+      'bulletList',
+      'orderedList',
+      'undo',
+      'redo',
+    ],
+  },
   'Channel::Instagram': {
     marks: ['strong', 'em', 'code', 'strike'],
     nodes: ['bulletList', 'orderedList'],

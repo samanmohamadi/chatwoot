@@ -2,6 +2,7 @@ class Captain::MessageLengthLimit
   DEFAULT = 10_000
   INSTAGRAM_DIRECT_MESSAGE = 'instagram_direct_message'.freeze
   CHANNEL_LIMITS = {
+    'Channel::Bale' => 4_096,
     'Channel::FacebookPage' => 2_000,
     'Channel::Instagram' => 1_000,
     'Channel::Line' => 5_000,

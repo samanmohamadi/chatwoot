@@ -67,6 +67,7 @@ const isActive = computed(() => {
     'whatsapp',
     'sms',
     'telegram',
+    'bale',
     'line',
     'instagram',
     'tiktok',
